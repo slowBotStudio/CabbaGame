@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Велосипедист против какашек 🚴‍♂️💩</title>
+    <style>
+        * {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            background: #222;
+            color: #fff;
+            margin: 0;
+            padding: 10px;
+            overflow: hidden;
+            user-select: none;
+            height: 100vh;
+        }
+        h1 {
+            color: #ffcc00;
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+            font-size: clamp(1.8em, 5vw, 2.8em);
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            color: #aaa;
+            font-size: clamp(0.9em, 3.5vw, 1.2em);
+            margin-bottom: 15px;
+        }
+        #game-area {
+            position: relative;
+            width: 100%;
+            height: 60vh;
+            max-width: 600px;
+            max-height: 700px;
+            margin: 10px auto;
+            background: #111;
+            border: 4px solid #333;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+        }
+        #player {
+            position: absolute;
+            bottom: 8%;
+            left: 50%;
+            font-size: clamp(35px, 8vw, 50px);
+            transform: translateX(-50%);
+            z-index: 10;
+            transition: left 0.08s ease;
+        }
+        .obstacle {
+            position: absolute;
+            transform: translateX(-50%);
+            transition: top 0.1s linear;
+        }
+        .poop.small { font-size: clamp(25px, 5vw, 30px); }
+        .poop.medium { font-size: clamp(35px, 6.5vw, 40px); }
+        .poop.large { font-size: clamp(45px, 8vw, 50px); }
+        .poop { color: transparent; text-shadow: 0 0 0 #8B4513; }
+        .cookie { font-size: clamp(30px, 6vw, 34px); }
+        .pill { font-size: clamp(32px, 6.5vw, 36px); }
+
+        .score-lives {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            font-size: clamp(1.1em, 4vw, 1.6em);
+            margin: 10px;
+        }
+        #score {
+            color: #ffcc00;
+            text-shadow: 0 0 8px rgba(255, 204, 0, 0.4);
+        }
+        #lives {
+            color: #ff6b6b;
+            text-shadow: 0 0 8px rgba(255, 107, 107, 0.4);
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 8px;
+            font-size: 0.8em;
+            color: #aaa;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* Виртуальные кнопки */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px auto;
+            max-width: 400px;
+        }
+        .btn {
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 204, 0, 0.3);
+            border: 3px solid #ffcc00;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            color: #ffcc00;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            user-select: none;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn:active {
+            background: rgba(255, 204, 0, 0.6);
+            transform: scale(0.95);
+        }
+
+        /* Экраны */
+        #start-screen, #game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(1.5em, 6vw, 2.5em);
+            font-weight: bold;
+            color: #fff;
+            z-index: 100;
+            text-shadow: 0 0 10px black;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #final-score {
+            font-size: clamp(1.4em, 5vw, 1.8em);
+            color: #ffcc00;
+            margin: 15px 0;
+        }
+        button {
+            margin-top: 20px;
+            padding: 12px 24px;
+            font-size: clamp(1em, 4vw, 1.3em);
+            background: #ffcc00;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s;
+        }
+        button:active {
+            transform: scale(0.95);
+        }
+        .instructions {
+            font-size: 0.9em;
+            color: #ccc;
+            max-width: 90%;
+            margin-top: 20px;
+            line-height: 1.5;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #444;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚴‍♂️ Велосипедист против какашек!</h1>
+    <p class="subtitle">Уворачивайся от 💩, лови 🍪 и выживай!</p>
+
+    <div class="score-lives">
+        <div id="score">Очки: 0</div>
+        <div id="lives">Жизни: ❤️❤️❤️</div>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">💩 — минус жизнь</div>
+        <div class="legend-item">🍪 — +1 очко</div>
+        <div class="legend-item">💊 — +1 жизнь</div>
+    </div>
+
+    <div id="game-area">
+        <div id="player">🚴‍♂️</div>
+
+        <div id="start-screen">
+            Готов к приключению?
+            <button id="start-button">Играть</button>
+            <div class="instructions">
+                Управляй велосипедистом и выживай!
+                <br><br>
+                📱 Нажимай на кнопки ← и →
+                <br>
+                Лови 🍪 — +1 очко
+                <br>
+                Избегай 💩 — -1 жизнь
+                <br>
+                Лови 💊 — +1 жизнь (макс. 3)
+            </div>
+        </div>
+
+        <div id="game-over">
+            Игра окончена!
+            <div id="final-score">Очки: 0</div>
+            <button id="restart-button">Играть снова</button>
+        </div>
+    </div>
+
+    <!-- Виртуальные кнопки для смартфонов -->
+    <div class="controls">
+        <div class="btn" id="left-btn">⬅️</div>
+        <div class="btn" id="right-btn">➡️</div>
+    </div>
+
+    <script>
+        // Элементы
+        const gameArea = document.getElementById('game-area');
+        const player = document.getElementById('player');
+        const scoreDisplay = document.getElementById('score');
+        const livesDisplay = document.getElementById('lives');
+        const gameOverScreen = document.getElementById('game-over');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const restartButton = document.getElementById('restart-button');
+        const startScreen = document.getElementById('start-screen');
+        const startButton = document.getElementById('start-button');
+        const leftBtn = document.getElementById('left-btn');
+        const rightBtn = document.getElementById('right-btn');
+
+        // Параметры
+        let score = 0;
+        let lives = 3;
+        let gameActive = false;
+        let playerPosition = 0;
+        const playerSpeed = 0.004; // относительно ширины
+        let areaWidth = gameArea.offsetWidth;
+        const playerHalf = 25;
+        const obstacles = [];
+        const cookies = [];
+        const pills = [];
+        let keys = { left: false, right: false };
+
+        // Обновить размеры
+        function updateSizes() {
+            areaWidth = gameArea.offsetWidth;
+            playerPosition = areaWidth / 2;
+            player.style.left = playerPosition + 'px';
+        }
+        window.addEventListener('resize', updateSizes);
+        updateSizes();
+
+        // Управление
+        function setKey(key, value) {
+            keys[key] = value;
+        }
+
+        // Виртуальные кнопки
+        leftBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            setKey('left', true);
+        });
+        leftBtn.addEventListener('touchend', () => setKey('left', false));
+        leftBtn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            setKey('left', true);
+        });
+        leftBtn.addEventListener('mouseup', () => setKey('left', false));
+        leftBtn.addEventListener('mouseleave', () => setKey('left', false));
+
+        rightBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            setKey('right', true);
+        });
+        rightBtn.addEventListener('touchend', () => setKey('right', false));
+        rightBtn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            setKey('right', true);
+        });
+        rightBtn.addEventListener('mouseup', () => setKey('right', false));
+        rightBtn.addEventListener('mouseleave', () => setKey('right', false));
+
+        // Клавиатура (для десктопа)
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') keys.left = true;
+            if (e.key === 'ArrowRight') keys.right = true;
+            if (['a', 'A', 'ф', 'Ф'].includes(e.key)) keys.left = true;
+            if (['d', 'D', 'в', 'В'].includes(e.key)) keys.right = true;
+            if (['ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft') keys.left = false;
+            if (e.key === 'ArrowRight') keys.right = false;
+            if (['a', 'A', 'ф', 'Ф'].includes(e.key)) keys.left = false;
+            if (['d', 'D', 'в', 'В'].includes(e.key)) keys.right = false;
+        });
+
+        function movePlayer() {
+            if (!gameActive) return;
+            if (keys.left && playerPosition > playerHalf + 15) {
+                playerPosition -= areaWidth * playerSpeed;
+            }
+            if (keys.right && playerPosition < areaWidth - playerHalf - 15) {
+                playerPosition += areaWidth * playerSpeed;
+            }
+            player.style.left = playerPosition + 'px';
+        }
+
+        // Создание какашки
+        function createPoop() {
+            if (!gameActive) return;
+            const sizes = ['small', 'medium', 'large'];
+            const weights = [0.5, 0.3, 0.2];
+            const size = weightedRandom(sizes, weights);
+            const poop = document.createElement('div');
+            poop.className = `obstacle poop ${size}`;
+            poop.textContent = '💩';
+            const x = Math.random() * (areaWidth - 60) + 30;
+            poop.style.left = x + 'px';
+            poop.style.top = '0px';
+            gameArea.appendChild(poop);
+
+            const baseSpeed = { small: 3, medium: 2.5, large: 2 }[size];
+            const speed = baseSpeed + Math.random() * 1.5;
+
+            obstacles.push({
+                element: poop,
+                x: x,
+                y: 0,
+                speed: speed,
+                type: 'poop',
+                size: size
+            });
+
+            setTimeout(createPoop, 600 + Math.random() * 900);
+        }
+
+        // Печенька
+        function createCookie() {
+            if (!gameActive) return;
+            const cookie = document.createElement('div');
+            cookie.className = 'obstacle cookie';
+            cookie.textContent = '🍪';
+            const x = Math.random() * (areaWidth - 50) + 25;
+            cookie.style.left = x + 'px';
+            cookie.style.top = '0px';
+            gameArea.appendChild(cookie);
+            cookies.push({
+                element: cookie,
+                x: x,
+                y: 0,
+                speed: 2 + Math.random() * 1.8
+            });
+            setTimeout(createCookie, 2000 + Math.random() * 2500);
+        }
+
+        // Таблетка (редко)
+        function createPill() {
+            if (!gameActive) return;
+            const pill = document.createElement('div');
+            pill.className = 'obstacle pill';
+            pill.textContent = '💊';
+            const x = Math.random() * (areaWidth - 50) + 25;
+            pill.style.left = x + 'px';
+            pill.style.top = '0px';
+            gameArea.appendChild(pill);
+            pills.push({
+                element: pill,
+                x: x,
+                y: 0,
+                speed: 1.8 + Math.random() * 1.2
+            });
+            setTimeout(createPill, 8000 + Math.random() * 7000);
+        }
+
+        // Весовой рандом
+        function weightedRandom(options, weights) {
+            const totalWeight = weights.reduce((a, b) => a + b, 0);
+            let random = Math.random() * totalWeight;
+            for (let i = 0; i < options.length; i++) {
+                random -= weights[i];
+                if (random <= 0) return options[i];
+            }
+        }
+
+        // Столкновения
+        function collides(rect1, rect2) {
+            return rect1.left < rect2.right &&
+                   rect1.right > rect2.left &&
+                   rect1.top < rect2.bottom &&
+                   rect1.bottom > rect2.top;
+        }
+
+        function checkCollisions() {
+            const playerRect = {
+                left: playerPosition - playerHalf,
+                right: playerPosition + playerHalf,
+                top: gameArea.offsetHeight * 0.8,
+                bottom: gameArea.offsetHeight * 0.95
+            };
+
+            // Какашки
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obj = obstacles[i];
+                obj.y += obj.speed;
+                obj.element.style.top = obj.y + 'px';
+
+                if (obj.y > gameArea.offsetHeight + 50) {
+                    obstacles.splice(i, 1);
+                    gameArea.removeChild(obj.element);
+                    continue;
+                }
+
+                const sizeOffset = obj.size === 'small' ? 15 : obj.size === 'medium' ? 20 : 25;
+                const objRect = {
+                    left: obj.x - sizeOffset,
+                    right: obj.x + sizeOffset,
+                    top: obj.y,
+                    bottom: obj.y + (obj.size === 'small' ? 30 : obj.size === 'medium' ? 40 : 50)
+                };
+
+                if (collides(playerRect, objRect)) {
+                    obstacles.splice(i, 1);
+                    gameArea.removeChild(obj.element);
+                    loseLife();
+                }
+            }
+
+            // Печеньки
+            for (let i = cookies.length - 1; i >= 0; i--) {
+                const obj = cookies[i];
+                obj.y += obj.speed;
+                obj.element.style.top = obj.y + 'px';
+
+                if (obj.y > gameArea.offsetHeight + 50) {
+                    cookies.splice(i, 1);
+                    gameArea.removeChild(obj.element);
+                    continue;
+                }
+
+                const objRect = {
+                    left: obj.x - 17,
+                    right: obj.x + 17,
+                    top: obj.y,
+                    bottom: obj.y + 34
+                };
+
+                if (collides(playerRect, objRect)) {
+                    cookies.splice(i, 1);
+                    gameArea.removeChild(obj.element);
+                    score++;
+                    scoreDisplay.textContent = `Очки: ${score}`;
+                }
+            }
+
+            // Таблетки
+            for (let i = pills.length - 1; i >= 0; i--) {
+                const obj = pills[i];
+                obj.y += obj.speed;
+                obj.element.style.top = obj.y + 'px';
+
+                if (obj.y > gameArea.offsetHeight + 50) {
+                    pills.splice(i, 1);
+                    gameArea.removeChild(obj.element);
+                    continue;
+                }
+
+                const objRect = {
+                    left: obj.x - 18,
+                    right: obj.x + 18,
+                    top: obj.y,
+                    bottom: obj.y + 36
+                };
+
+                if (collides(playerRect, objRect)) {
+                    pills.splice(i, 1);
+                    gameArea.removeChild(obj.element);
+                    if (lives < 3) {
+                        lives++;
+                        updateLives();
+                    }
+                }
+            }
+        }
+
+        function loseLife() {
+            lives--;
+            updateLives();
+            if (lives <= 0) endGame();
+        }
+
+        function updateLives() {
+            livesDisplay.textContent = `Жизни: ${'❤️'.repeat(lives)}`;
+        }
+
+        function endGame() {
+            gameActive = false;
+            finalScoreDisplay.textContent = `Очки: ${score}`;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+            movePlayer();
+            checkCollisions();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            gameActive = true;
+            score = 0;
+            lives = 3;
+            playerPosition = areaWidth / 2;
+            player.style.left = playerPosition + 'px';
+            scoreDisplay.textContent = 'Очки: 0';
+            updateLives();
+
+            // Очистка
+            [...obstacles, ...cookies, ...pills].forEach(obj => {
+                if (obj.element.parentNode) {
+                    gameArea.removeChild(obj.element);
+                }
+            });
+            obstacles.length = 0;
+            cookies.length = 0;
+            pills.length = 0;
+
+            // Запуск
+            createPoop();
+            createCookie();
+            createPill();
+            gameLoop();
+        }
+
+        // Кнопки
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+    </script>
+</body>
+</html>
